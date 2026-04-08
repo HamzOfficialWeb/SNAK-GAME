@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Colorful Snake Zen - With Loading</title>
+    <style>
+        :root {
+            --nokia-screen: #94af10;
+            --nokia-body: #1e272e;
+            --accent: #ff4757;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: #0f0c29;
+            background: linear-gradient(to bottom, #24243e, #302b63, #0f0c29);
+            font-family: 'Arial Rounded MT Bold', 'Helvetica', sans-serif;
+            touch-action: none;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* LOADING SCREEN */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: url('https://files.catbox.moe/j5l4xr.png') no-repeat center center;
+            background-size: cover;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 80px;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .loading-container {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 20px;
+            border-radius: 30px;
+            width: 250px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            animation: pulse 1s infinite;
+        }
+
+        /* Animasi Uler Maju */
+        .snake-loader {
+            width: 200px;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .snake-body {
+            width: 60px;
+            height: 100%;
+            background: linear-gradient(90deg, #2ed573, #7bed9f);
+            border-radius: 10px;
+            position: absolute;
+            animation: snakeMove 2s linear infinite;
+        }
+
+        @keyframes snakeMove {
+            0% { left: -60px; }
+            100% { left: 200px; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* GAME LAYOUT */
+        #game-outer {
+            width: 340px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 40px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: none; /* Sembunyi sampai loading selesai */
+        }
+
+        #lobby { display: flex; flex-direction: column; align-items: center; padding: 10px 0; }
+        .title-container { position: relative; margin-bottom: 25px; }
+        h1 { 
+            margin: 0; font-size: 3rem; color: #fff;
+            text-shadow: 0 0 10px #2ecc71, 0 0 20px #3498db;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #FF512F, #DD2476);
+            color: white; border: none; padding: 15px; margin: 10px 0;
+            width: 90%; font-weight: bold; font-size: 1.1rem;
+            text-transform: uppercase; cursor: pointer; border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(221, 36, 118, 0.4); transition: 0.3s;
+        }
+        .btn-survival { background: linear-gradient(45deg, #00b09b, #96c93d); box-shadow: 0 5px 15px rgba(0, 176, 155, 0.4); }
+        .btn:active { transform: scale(0.9); }
+
+        .btn-back {
+            display: none; width: auto; padding: 6px 15px; font-size: 0.8rem;
+            margin-bottom: 10px; border-radius: 20px; background: #ff4757; color: white; border: none;
+        }
+
+        canvas {
+            background-color: #f1f2f6; border: 5px solid #2f3542;
+            border-radius: 15px; display: none; margin: 0 auto;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        #game-over {
+            display: none; position: absolute; top: 40%; left: 50%;
+            transform: translate(-50%, -50%); z-index: 100;
+            background: white; padding: 25px; border-radius: 30px;
+            color: #2f3542; width: 220px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        #controls-container { display: none; margin-top: 20px; flex-direction: column; align-items: center; }
+        .dpad-grid { display: grid; grid-template-areas: ". up ." "left . right" ". down ."; gap: 12px; }
+        .ctrl-btn {
+            width: 60px; height: 60px; background: #57606f; border: none; color: white;
+            border-radius: 50%; font-size: 1.5rem; display: flex; justify-content: center;
+            align-items: center; box-shadow: 0 5px #2f3542;
+        }
+        .ctrl-btn:active { transform: translateY(3px); box-shadow: 0 2px #2f3542; background: #2ecc71; }
+        .up { grid-area: up; } .left { grid-area: left; } .right { grid-area: right; } .down { grid-area: down; }
+        #score-board { display: none; justify-content: space-between; align-items: center; margin-bottom: 10px; color: white; font-weight: bold; }
+    </style>
+</head>
+<body onclick="tryStartAudio()">
+
+<div id="loading-screen">
+    <div class="loading-container">
+        <div class="loading-text">LOADING...</div>
+        <div class="snake-loader">
+            <div class="snake-body"></div>
+        </div>
+    </div>
+</div>
+
+<div id="game-outer">
+    <div id="lobby">
+        <div class="title-container">
+            <h1>SNAK GAME</h1>
+        </div>
+        <button class="btn btn-survival" onclick="handleButtonClick(() => startGame('survival'))">🚀 Survival Mode</button>
+        <button class="btn" onclick="handleButtonClick(() => startGame('creative'))">🎨 Creative Mode</button>
+        <p id="audio-hint" style="font-size: 0.8rem; margin-top: 15px; opacity: 0.8;">Power By Hamz Developer♥️</p>
+        <p id="audio-hint" style="font-size: 0.8rem; margin-top: 15px; opacity: 0.8;">Masih tahap pengembangan🙏</p>
+    </div>
+
+    <div id="score-board">
+        <button class="btn-back" id="btn-back" onclick="handleButtonClick(() => location.reload())">KEMBALI</button>
+        <span id="score-text">SKOR: 0</span>
+    </div>
+
+    <canvas id="snakeGame" width="280" height="280"></canvas>
+
+    <div id="game-over">
+        <h2 style="margin:0; color: #ff4757;">GAME OVER</h2>
+        <p id="final-score" style="margin: 10px 0; font-weight: bold;"></p>
+        <button class="btn" onclick="handleButtonClick(() => resetGame())" style="padding: 10px;">MAIN LAGI?</button>
+        <button class="btn" onclick="handleButtonClick(() => location.reload())" style="background: #747d8c; padding: 10px;">MENU</button>
+    </div>
+
+    <div id="controls-container">
+        <div class="dpad-grid">
+            <div class="ctrl-btn up" onpointerdown="handleInput('UP')">▲</div>
+            <div class="ctrl-btn left" onpointerdown="handleInput('LEFT')">◀</div>
+            <div class="ctrl-btn right" onpointerdown="handleInput('RIGHT')">▶</div>
+            <div class="ctrl-btn down" onpointerdown="handleInput('DOWN')">▼</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById("snakeGame");
+    const ctx = canvas.getContext("2d");
+    const lobby = document.getElementById("lobby");
+    const gameOverScreen = document.getElementById("game-over");
+    const scoreBoard = document.getElementById("score-board");
+    const controls = document.getElementById("controls-container");
+    const backBtn = document.getElementById("btn-back");
+    const loadingScreen = document.getElementById("loading-screen");
+    const gameOuter = document.getElementById("game-outer");
+
+    const box = 20;
+    const tileCount = 14;
+    let snake, food, direction, nextDir, score, gameSpeed, gameMode, lastUpdate, isDead = false;
+
+    const appleImg = new Image();
+    appleImg.src = "https://cdn-icons-png.flaticon.com/512/415/415733.png";
+
+    // --- LOADING LOGIC ---
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            loadingScreen.style.opacity = '0';
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                gameOuter.style.display = 'block';
+            }, 1000);
+        }, 3000); // Tampilkan loading selama 3 detik
+    });
+
+    // --- SOUND SYSTEM ---
+    let audioStarted = false;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function tryStartAudio() {
+        if (!audioStarted && loadingScreen.style.display === 'none') {
+            audioCtx.resume();
+            playLobbyMusic();
+            audioStarted = true;
+            document.getElementById("audio-hint").style.opacity = "0";
+        }
+    }
+
+    function handleButtonClick(callback) {
+        playPopClick();
+        callback();
+    }
+
+    function playPopClick() {
+        if (audioCtx.state !== 'running') return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function playEatSound() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1500, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function playLobbyMusic() {
+        const notes = [329.63, 392.00, 440.00, 523.25, 392.00];
+        let i = 0;
+        function play() {
+            if (lobby.style.display === "none") { setTimeout(play, 1000); return; }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(notes[i % notes.length], audioCtx.currentTime);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 1);
+            i++;
+            setTimeout(play, 800);
+        }
+        play();
+    }
+
+    // --- GAME LOGIC ---
+    function init() {
+        snake = [{x: 7, y: 7}, {x: 6, y: 7}, {x: 5, y: 7}];
+        direction = "RIGHT"; nextDir = "RIGHT";
+        score = 0; gameSpeed = 220; isDead = false;
+        document.getElementById("score-text").innerText = "SKOR: 0";
+        spawnFood();
+        lastUpdate = performance.now();
+    }
+
+    function spawnFood() {
+        food = { x: Math.floor(Math.random() * tileCount), y: Math.floor(Math.random() * tileCount) };
+        if (snake.some(p => p.x === food.x && p.y === food.y)) spawnFood();
+    }
+
+    function handleInput(d) {
+        playPopClick();
+        if (d === "UP" && direction !== "DOWN") nextDir = "UP";
+        if (d === "DOWN" && direction !== "UP") nextDir = "DOWN";
+        if (d === "LEFT" && direction !== "RIGHT") nextDir = "LEFT";
+        if (d === "RIGHT" && direction !== "LEFT") nextDir = "RIGHT";
+    }
+
+    function gameLoop(now) {
+        if (isDead) return;
+        const delta = now - lastUpdate;
+        if (delta >= gameSpeed) {
+            lastUpdate = now;
+            direction = nextDir;
+            let hX = snake[0].x, hY = snake[0].y;
+            if (direction === "UP") hY--; if (direction === "DOWN") hY++;
+            if (direction === "LEFT") hX--; if (direction === "RIGHT") hX++;
+            const newHead = {x: hX, y: hY};
+            if (gameMode === 'survival') {
+                if (hX < 0 || hX >= tileCount || hY < 0 || hY >= tileCount) return endGame();
+            } else {
+                if (hX < 0) newHead.x = tileCount-1; else if (hX >= tileCount) newHead.x = 0;
+                if (hY < 0) newHead.y = tileCount-1; else if (hY >= tileCount) newHead.y = 0;
+            }
+            if (snake.some(p => p.x === newHead.x && p.y === newHead.y)) return endGame();
+            snake.unshift(newHead);
+            if (hX === food.x && hY === food.y) {
+                score++; document.getElementById("score-text").innerText = "SKOR: " + score;
+                playEatSound();
+                spawnFood(); if (gameSpeed > 100) gameSpeed -= 4;
+            } else { snake.pop(); }
+        }
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function draw() {
+        ctx.fillStyle = "#f1f2f6";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(0,0,0,0.03)";
+        for(let i=0; i<canvas.width; i+=box) {
+            ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width,i); ctx.stroke();
+        }
+        ctx.drawImage(appleImg, food.x * box + 2, food.y * box + 2, box - 4, box - 4);
+        snake.forEach((part, i) => {
+            ctx.fillStyle = i === 0 ? "#2ed573" : `hsl(${140 + (i * 5)}, 70%, 50%)`;
+            const m = i === 0 ? 1 : 3;
+            ctx.beginPath();
+            ctx.roundRect(part.x * box + m, part.y * box + m, box - (m*2), box - (m*2), 8);
+            ctx.fill();
+            if(i === 0) {
+                ctx.fillStyle = "white";
+                ctx.beginPath(); ctx.arc(part.x * box + 6, part.y * box + 6, 3, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(part.x * box + 14, part.y * box + 6, 3, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "black";
+                ctx.beginPath(); ctx.arc(part.x * box + 6, part.y * box + 6, 1.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(part.x * box + 14, part.y * box + 6, 1.5, 0, Math.PI*2); ctx.fill();
+            }
+        });
+    }
+
+    function startGame(mode) {
+        gameMode = mode;
+        lobby.style.display = "none";
+        canvas.style.display = "block";
+        scoreBoard.style.display = "flex";
+        backBtn.style.display = "block";
+        controls.style.display = "flex";
+        init();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+        isDead = true;
+        gameOverScreen.style.display = "block";
+        document.getElementById("final-score").innerText = "SKOR: " + score;
+    }
+
+    function resetGame() {
+        gameOverScreen.style.display = "none";
+        init();
+        requestAnimationFrame(gameLoop);
+    }
+</script>
+</body>
+</html>
